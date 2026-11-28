@@ -54,6 +54,19 @@ details summary{cursor:pointer;padding:8px 0;list-style:none}details summary::-w
 .log{background:#08110c;border:1px solid var(--line);border-radius:10px;padding:10px;font:12px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;max-height:240px;overflow:auto;margin-top:10px}
 .switch{display:flex;align-items:center;gap:10px;margin-top:10px}.switch input{width:20px;height:20px}
 @media(min-width:700px){main{max-width:760px;margin:0 auto}}
+.chat{display:flex;flex-direction:column;gap:8px;min-height:40vh}
+.msg{padding:9px 12px;border-radius:14px;max-width:88%;white-space:pre-wrap;word-wrap:break-word}
+.msg.user{align-self:flex-end;background:#14532d}.msg.bot{align-self:flex-start;background:#1b2e23}.msg.err{background:#3a1a1a;color:#fecaca}
+.cmd{background:#08110c;border:1px solid var(--line);border-radius:12px;padding:10px;align-self:stretch}
+.cmd .hd{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px}
+.cmd pre{margin:8px 0 0;font:12px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-all;color:#cfe9da}
+.cmd pre.out{color:var(--muted);max-height:220px;overflow:auto;border-top:1px dashed var(--line);padding-top:6px}
+.cmd.wait{border-color:var(--warn)}.cmd.bad{border-color:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{background:#0c1a12;border:1px solid var(--line);color:var(--text);border-radius:16px;padding:6px 10px;font-size:12.5px}
+.composer{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 62px);display:flex;gap:8px;background:var(--bg);padding:8px 0}
+.composer textarea{flex:1;background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:10px;font:inherit;resize:none;height:44px}
+.typing{color:var(--muted);font-size:13px}
+nav button{font-size:10.5px}
 </style>
 </head>
 <body>
@@ -84,6 +97,22 @@ details summary{cursor:pointer;padding:8px 0;list-style:none}details summary::-w
     <div class="card"><h2>PHP</h2><div id="updPhp" class="muted">-</div></div>
     <div class="card"><h2>Database</h2><div id="updDb" class="muted">-</div></div>
   </section>
+  <section class="view" id="v-ai">
+    <div class="card" id="aiOff" style="display:none"><h2>AI assistant</h2><p class="muted" id="aiOffText"></p></div>
+    <div id="aiOn" style="display:none">
+      <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">AI assistant</h2><span class="pill" id="aiProv"></span><button class="btn" id="aiNew">New chat</button></div>
+        <p class="muted small" style="margin:8px 0 0">Reads logs and settings on its own; anything that changes the server waits for your OK. Commands that touch secrets or disks are blocked. Every command is logged (Docker Suite &gt; Assistant).</p></div>
+      <div class="chips" id="aiChips">
+        <button data-ask="Is everything on the server OK? Check services, disk, memory and the websites.">Is everything OK?</button>
+        <button data-ask="Why is the server slow right now? Check load, memory and the busiest processes.">Why is it slow?</button>
+        <button data-ask="Show the last errors from the web server log and explain them.">Web server errors</button>
+        <button data-ask="Were there failed login attempts today? Summarise by IP.">Failed logins</button>
+        <button data-ask="What uses the most disk space? Suggest what is safe to clean.">Disk space</button>
+      </div>
+      <div class="chat" id="aiChat" style="margin-top:12px"></div>
+      <div class="composer"><textarea id="aiInput" placeholder="Ask about the server..."></textarea><button class="btn primary" id="aiSend">Send</button></div>
+    </div>
+  </section>
   <section class="view" id="v-docker"><div class="card"><h2>Containers</h2><div id="docker" class="muted">-</div></div></section>
   <section class="view" id="v-sec">
     <div class="card"><h2>Security</h2><div class="grid" id="secstats"></div></div>
@@ -93,9 +122,10 @@ details summary{cursor:pointer;padding:8px 0;list-style:none}details summary::-w
   </section>
 </main>
 <nav>
-  <button class="on" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Overview<span class="badge" id="nb" style="display:none"></span></button>
-  <button data-v="sites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Websites</button>
+  <button class="on" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Home<span class="badge" id="nb" style="display:none"></span></button>
+  <button data-v="sites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Sites</button>
   <button data-v="upd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>Updates<span class="badge" id="nbu" style="display:none"></span></button>
+  <button data-v="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H8l-4 4z"/><path d="M9 10h.01M12 10h.01M15 10h.01"/></svg>AI</button>
   <button data-v="docker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="10" width="18" height="10" rx="2"/><path d="M7 10V6h4v4M13 10V6h4v4"/></svg>Docker</button>
   <button data-v="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Security</button>
 </nav>
@@ -153,6 +183,7 @@ details summary{cursor:pointer;padding:8px 0;list-style:none}details summary::-w
   function stat(box, label, value, extra) { var s = el('div', 'stat'); s.appendChild(el('b', '', value)); s.appendChild(el('span', '', label)); if (extra) { s.appendChild(extra); } box.appendChild(s); }
 
   function render() {
+    if (typeof aiSetup === 'function') { try { aiSetup(); } catch (e) {} }
     var s = D.system;
     $('sub').textContent = s.host + ' · updated ' + new Date(D.time * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
     // alerts
@@ -288,12 +319,96 @@ details summary{cursor:pointer;padding:8px 0;list-style:none}details summary::-w
   $('updAll').onclick = function () { startRun('all', 'Install ALL updates now? Nothing is removed; the web server, PHP or database may restart for a moment. A Contabo snapshot first is a good idea.'); };
   $('updScan').onclick = function () { post({action: 'upd_scan'}).then(function (d) { toast(d.message); setTimeout(loadUpd, 60000); }).catch(function (e) { toast(e.message, true); }); };
 
+
+  // ---------------- AI assistant (Docker Suite's assistant: same keys, policy and audit log) ----------------
+  var AI_CHAT = '/dockerSuite/ai/chat/', AI_EXEC = '/dockerSuite/ai/exec/', convo = [], aiBusy = false;
+  try { convo = JSON.parse(sessionStorage.getItem('sa-convo') || '[]'); } catch (e) { convo = []; }
+  function b64u(t) { return b64(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function postTo(url, data) {
+    var fd = new FormData(); fd.append('csrfmiddlewaretoken', csrf); Object.keys(data).forEach(function (k) { fd.append(k, data[k]); });
+    return fetch(url, {method: 'POST', body: fd, credentials: 'same-origin', headers: {'X-Requested-With': 'XMLHttpRequest'}})
+      .then(function (r) { return r.text().then(function (t) { var d = null; try { d = JSON.parse(t); } catch (e) {} if (!d) { throw new Error(r.status === 403 ? 'Please log in to the panel again.' : 'The server answered HTTP ' + r.status); } return d; }); });
+  }
+  function save() { try { sessionStorage.setItem('sa-convo', JSON.stringify(convo.slice(-40))); } catch (e) {} }
+  var chat = $('aiChat');
+  function scrollEnd() { window.scrollTo(0, document.body.scrollHeight); }
+  function bubble(kind, text) { var m = el('div', 'msg ' + kind, text); chat.appendChild(m); scrollEnd(); return m; }
+  function busy(b) { aiBusy = b; $('aiSend').disabled = b; $('aiInput').disabled = b; }
+  function typing(on) { var t = $('aiTyping'); if (on && !t) { t = el('div', 'typing', 'Thinking...'); t.id = 'aiTyping'; chat.appendChild(t); scrollEnd(); } if (!on && t) { t.remove(); } }
+  function card(tu) {
+    var c = el('div', 'cmd'), hd = el('div', 'hd'); hd.appendChild(el('b', '', tu.input.reason || 'Command')); var st = el('span', 'pill', 'checking...'); hd.appendChild(st);
+    c.appendChild(hd); c.appendChild(el('pre', '', tu.input.command)); chat.appendChild(c); scrollEnd();
+    return {c: c, st: st, set: function (cls, t) { st.className = 'pill ' + cls; st.textContent = t; }, out: function (o) { if (o) { c.appendChild(el('pre', 'out', o)); } scrollEnd(); }};
+  }
+  function finish(ui, r) { ui.c.classList.remove('wait'); ui.set(r.rc === 0 ? 'ok' : 'warn', (r.rc === 0 ? 'done' : 'exit ' + r.rc) + (r.readonly ? ' · read-only' : '')); ui.out(r.output); return (r.output || '(no output)') + '\n[exit code ' + r.rc + ']'; }
+  function tool(tu) {
+    var ui = card(tu), cmd = tu.input.command;
+    return postTo(AI_EXEC, {command64: b64u(cmd), approved: '0'}).then(function (r) {
+      if (!r.ok) { ui.set('bad', 'error'); return 'Error: ' + (r.error || 'failed'); }
+      if (r.status === 'blocked') { ui.c.classList.add('bad'); ui.set('bad', 'blocked'); ui.out(r.output); return r.output; }
+      if (r.status === 'ran') { return finish(ui, r); }
+      ui.c.classList.add('wait'); ui.set('warn', 'needs your OK');
+      return new Promise(function (resolve) {
+        var bar = el('div', 'btns'), yes = el('button', 'btn primary', 'Run it'), no = el('button', 'btn danger', 'Do not run');
+        yes.onclick = function () { bar.remove(); ui.set('', 'running...');
+          postTo(AI_EXEC, {command64: b64u(cmd), approved: '1'}).then(function (r2) {
+            if (!r2.ok) { ui.set('bad', 'error'); resolve('Error: ' + (r2.error || 'failed')); return; }
+            if (r2.status === 'blocked') { ui.set('bad', 'blocked'); ui.out(r2.output); resolve(r2.output); return; }
+            resolve(finish(ui, r2));
+          }).catch(function (e) { ui.set('bad', 'error'); resolve('Error: ' + e.message); }); };
+        no.onclick = function () { bar.remove(); ui.c.classList.remove('wait'); ui.set('', 'not run');
+          postTo(AI_EXEC, {command64: b64u(cmd), deny: '1'}).catch(function () {});
+          resolve('The user did not approve this command. Do not run it. Suggest an alternative or ask what to do.'); };
+        bar.appendChild(yes); bar.appendChild(no); ui.c.appendChild(bar); scrollEnd();
+      });
+    });
+  }
+  function round(n) {
+    if (n > 12) { bubble('bot', 'Stopped after 12 steps. Tell me how to continue.'); busy(false); return; }
+    typing(true);
+    postTo(AI_CHAT, {messages64: b64u(JSON.stringify(convo))}).then(function (d) {
+      typing(false);
+      if (!d.ok) { throw new Error(d.error || 'The assistant failed'); }
+      convo.push({role: 'assistant', content: d.content}); save();
+      var tools = [];
+      d.content.forEach(function (b) { if (b.type === 'text' && b.text.trim()) { bubble('bot', b.text); } else if (b.type === 'tool_use') { tools.push(b); } });
+      if (!tools.length) { busy(false); return; }
+      var results = [];
+      return tools.reduce(function (p, tu) { return p.then(function () { return tool(tu).then(function (t) { results.push({type: 'tool_result', tool_use_id: tu.id, content: t}); }); }); }, Promise.resolve())
+        .then(function () { convo.push({role: 'user', content: results}); save(); return round(n + 1); });
+    }).catch(function (e) { typing(false); bubble('bot err', e.message); busy(false); });
+  }
+  function ask(text) {
+    text = (text || '').trim(); if (!text || aiBusy) { return; }
+    $('aiChips').style.display = 'none'; convo.push({role: 'user', content: text}); save(); bubble('user', text); $('aiInput').value = ''; busy(true); round(1);
+  }
+  function replay() {
+    chat.innerHTML = '';
+    convo.forEach(function (m) {
+      if (typeof m.content === 'string') { bubble(m.role === 'user' ? 'user' : 'bot', m.content); return; }
+      (m.content || []).forEach(function (b) { if (b.type === 'text' && b.text.trim()) { bubble('bot', b.text); } else if (b.type === 'tool_use') { var c = el('div', 'cmd'); c.appendChild(el('pre', '', b.input.command)); chat.appendChild(c); } });
+    });
+    $('aiChips').style.display = convo.length ? 'none' : '';
+  }
+  function aiSetup() {
+    var a = (D && D.assistant) || {};
+    $('aiOn').style.display = a.installed && a.provider ? '' : 'none';
+    $('aiOff').style.display = a.installed && a.provider ? 'none' : '';
+    $('aiOffText').textContent = !a.installed ? 'The assistant comes with the Docker Suite plugin. Install Docker Suite to use it here.' : 'Choose an AI provider and add its key in the full panel: Docker Suite > Settings > Assistant (AI provider).';
+    $('aiProv').textContent = a.provider ? a.provider + (a.model ? ' · ' + a.model : '') : '';
+  }
+  $('aiSend').onclick = function () { ask($('aiInput').value); };
+  $('aiNew').onclick = function () { if (aiBusy) { return; } convo = []; save(); replay(); };
+  document.querySelectorAll('#aiChips [data-ask]').forEach(function (b) { b.onclick = function () { ask(b.getAttribute('data-ask')); }; });
+  replay();
+
   // tabs
   function show(v) {
     document.querySelectorAll('nav button').forEach(function (x) { x.classList.toggle('on', x.dataset.v === v); });
     document.querySelectorAll('.view').forEach(function (x) { x.classList.toggle('on', x.id === 'v-' + v); });
     window.scrollTo(0, 0);
     if (v === 'upd') { loadUpd(); }
+    if (v === 'ai') { aiSetup(); }
   }
   Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) { b.addEventListener('click', function () { show(b.dataset.v); }); });
   $('refresh').addEventListener('click', load);

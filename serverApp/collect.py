@@ -230,6 +230,23 @@ def alerts(s):
     return a
 
 
+def assistant():
+    """The AI assistant lives in Docker Suite; Server App only shows it when it is installed and set up."""
+    ok = os.path.isfile("/usr/local/CyberCP/dockerSuite/assistant.py")
+    provider = ""
+    try:
+        provider = open("/etc/dockermanager/assistant/provider").read().strip()
+    except OSError:
+        if os.path.isfile("/etc/dockermanager/assistant/api.key"):
+            provider = "anthropic"
+    model = ""
+    try:
+        model = open("/etc/dockermanager/assistant/model-%s" % provider).read().strip() if provider else ""
+    except OSError:
+        pass
+    return {"installed": ok, "provider": provider, "model": model[:60]}
+
+
 def status():
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
         f_sites = pool.submit(websites)
@@ -238,6 +255,7 @@ def status():
         f_srv = pool.submit(services)
         s = {"system": system(), "websites": f_sites.result(), "containers": f_cont.result(),
              "security": f_sec.result(), "services": f_srv.result()}
+    s["assistant"] = assistant()
     s["alerts"] = alerts(s)
     s["ok"] = True
     s["time"] = int(time.time())

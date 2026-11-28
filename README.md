@@ -6,6 +6,7 @@ Your whole CyberPanel server on the phone - an installable web app (PWA) at `htt
 - **Websites:** HTTP status, response time, WordPress and PHP version, SSL days left, last WP Toolkit Pro backup, Backup and Open buttons.
 - **Updates:** Ubuntu packages (security fixes marked, grouped: PHP, Database, Web server, Kernel, Docker...), install security updates or all updates, automatic security updates on/off, restart the server when needed; CyberPanel installed vs newest; PHP versions with end of security support and the websites using them; MariaDB version and support.
 - **Docker:** containers with Restart / Start.
+- **AI:** chat with the Docker Suite AI assistant on the phone (same provider and key, same safety rules: read-only commands run on their own, anything that changes the server waits for your OK, secrets and disks are blocked, everything is logged). Needs Docker Suite with an AI provider set up.
 - **Security:** IPs blocked by CrowdSec, ImunifyAV findings, open firewall services and ports, recent logins, last plugin-protection repair (Docker Suite).
 
 Works with [WordPress Toolkit Pro](https://github.com/ravxvx/cyberpanel-wordpress-toolkit-pr) and [Docker Suite](https://github.com/ravxvx/cyberpanel-docker-suite) when they are installed; without them those parts are simply empty. Docker Suite's plugin protection also keeps Server App after CyberPanel upgrades.

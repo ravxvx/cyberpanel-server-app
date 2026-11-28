@@ -1,0 +1,41 @@
+#!/bin/sh
+P=/usr/local/CyberCP/serverApp
+chmod 755 $P/repair-menu.sh
+install -d -m 700 /var/log/serverapp /var/lib/serverapp
+sh $P/repair-menu.sh
+# daily check for system updates (the page reads the cached result; "Check now" refreshes it)
+cat > /etc/cron.d/serverapp <<C
+# Server App: check for system updates every day
+41 4 * * * root [ -f $P/updates.py ] && python3 $P/updates.py scan >/dev/null 2>&1
+C
+chmod 644 /etc/cron.d/serverapp
+cat > /etc/logrotate.d/serverapp <<'L'
+/var/log/serverapp/*.log {
+  monthly
+  rotate 6
+  compress
+  missingok
+  notifempty
+}
+L
+# Docker Suite's plugin protection: also keep Server App after CyberPanel upgrades
+M=/etc/dockermanager/maint.json
+if [ -f /usr/local/sbin/dockersuite-maint ]; then
+  python3 - "$M" <<'PY'
+import json, os, sys
+p = sys.argv[1]
+try:
+    c = json.load(open(p))
+except Exception:
+    c = {"guard": True, "apps": ["wordpressToolkitPro", "dockerSuite"], "clean": True, "keep_days": 10, "panel_days": 30}
+if "serverApp" not in c.setdefault("apps", []):
+    c["apps"].append("serverApp")
+os.makedirs(os.path.dirname(p), exist_ok=True)
+json.dump(c, open(p, "w"), indent=2)
+os.chmod(p, 0o600)
+PY
+fi
+# first check for updates in the background, then restart the panel so the new pages load
+( python3 $P/updates.py scan >/dev/null 2>&1 & )
+( sleep 3; systemctl restart lscpd ) >/dev/null 2>&1 &
+echo "Server App installed. Open https://<panel-address>:8090/serverApp/ on your phone."

@@ -1,0 +1,10 @@
+#!/bin/sh
+IDX=/usr/local/CyberCP/baseTemplate/templates/baseTemplate/index.html
+[ -f "$IDX" ] && sed -i '/SA-BEGIN/d' "$IDX"
+rm -f /etc/cron.d/serverapp /etc/logrotate.d/serverapp
+# removed on purpose: do not bring it back from Docker Suite's protection copy
+rm -rf /root/plugin-backup/serverApp
+M=/etc/dockermanager/maint.json
+[ -f "$M" ] && python3 -c "
+import json,sys;p=sys.argv[1];c=json.load(open(p));c['apps']=[a for a in c.get('apps',[]) if a!='serverApp'];json.dump(c,open(p,'w'),indent=2)" "$M" 2>/dev/null
+echo "Server App removed (the update check results in /var/lib/serverapp are kept)."

@@ -2,6 +2,17 @@
 
 Your whole CyberPanel server on the phone - an installable web app (PWA) at `https://<panel-address>:8090/serverApp/`.
 
+<p align="center">
+  <img src="docs/screenshots/1-home.png" width="200" alt="Overview with alerts">
+  <img src="docs/screenshots/2-websites.png" width="200" alt="Websites">
+  <img src="docs/screenshots/3-updates.png" width="200" alt="System updates">
+  <img src="docs/screenshots/4-ai.png" width="200" alt="AI assistant">
+  <img src="docs/screenshots/5-docker.png" width="200" alt="Docker containers">
+  <img src="docs/screenshots/6-security.png" width="200" alt="Security">
+</p>
+
+<sub>Screenshots with sample data.</sub>
+
 - **Overview:** alerts (website down, service stopped, SSL expiring, disk or memory nearly full, infected files, stopped containers, security updates waiting, restart needed, PHP or MariaDB without security support, CyberPanel update), CPU / memory / disk / uptime, services with Restart.
 - **Websites:** HTTP status, response time, WordPress and PHP version, SSL days left, last WP Toolkit Pro backup, Backup and Open buttons.
 - **Updates:** Ubuntu packages (security fixes marked, grouped: PHP, Database, Web server, Kernel, Docker...), install security updates or all updates, automatic security updates on/off, restart the server when needed; CyberPanel installed vs newest; PHP versions with end of security support and the websites using them; MariaDB version and support.

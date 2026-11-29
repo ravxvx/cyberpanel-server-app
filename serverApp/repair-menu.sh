@@ -9,4 +9,15 @@ sed -i '/SA-BEGIN/d' "$IDX"
 for TARGET in "url 'ListWPSites' %}\" class=\"menu-item\"" "url 'listWebsites' %}\" class=\"menu-item\""; do
   if grep -q "$TARGET" "$IDX"; then sed -i "/$TARGET/i $LINK" "$IDX"; break; fi
 done
+# After logging in from the phone app, CyberPanel opens its dashboard; this sends you back to the app.
+python3 - "$IDX" <<'PYEOF'
+import sys
+p = sys.argv[1]; s = open(p).read()
+back = ("{# SA-BEGIN #}<script>try{var saT=+localStorage.getItem('saReturn');if(saT){localStorage.removeItem('saReturn');"
+        "if(Date.now()-saT<600000&&location.pathname.indexOf('/serverApp')!==0)location.replace('/serverApp/');}}"
+        "catch(e){}</script>{# SA-END #}\n")
+i = s.find("</body>")
+if i != -1:
+    open(p, "w").write(s[:i] + back + s[i:])
+PYEOF
 if grep -q "SA-BEGIN" "$IDX"; then echo "Sidebar link added."; else echo "WARNING: could not add the link; open /serverApp/ directly."; exit 1; fi

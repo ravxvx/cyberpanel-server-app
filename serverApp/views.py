@@ -77,8 +77,18 @@ def _detached(cmd):
         "else setsid nohup %s > /dev/null 2>&1 < /dev/null & fi" % (LOG_DIR, unit, cmd, cmd))
 
 
+LOGIN_BOUNCE = ("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
+                "<title>Server App</title><script>try{localStorage.setItem('saReturn',String(Date.now()))}"
+                "catch(e){}location.replace('/');</script><a href='/'>Log in</a>")
+
+
 def app(request):
     from django.shortcuts import redirect, render
+    if "userID" not in request.session:
+        # Not logged in: go to the CyberPanel login, and leave a note so the panel sends us back here
+        # afterwards (the snippet repair-menu.sh puts in the panel's base template reads it).
+        from django.http import HttpResponse
+        return HttpResponse(LOGIN_BOUNCE, status=401)  # not ok -> the service worker never caches it
     if not _is_admin(request):
         return redirect("/")
     return render(request, "serverApp/app.html", {})

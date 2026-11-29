@@ -3,5 +3,5 @@
     <name>serverApp</name>
     <type>plugin</type>
     <description>Server App - your whole CyberPanel server on the phone (installable app): alerts, websites with SSL, PHP and backups, system updates (Ubuntu, CyberPanel, PHP, MariaDB), Docker containers and security</description>
-    <version>0.1.0</version>
+    <version>0.1.1</version>
 </cyberpanelPluginConfig>

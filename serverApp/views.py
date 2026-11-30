@@ -18,6 +18,10 @@ PWA_DIR = os.path.join(PLUGIN_DIR, "pwa")
 LOG_DIR = "/var/log/serverapp"
 ERRLOG = LOG_DIR + "/plugin-errors.log"
 B64_RE = re.compile(r"^[A-Za-z0-9+/=]{1,20000}$")
+MAINT = "/usr/local/sbin/dockersuite-maint"   # Docker Suite's tool: safe update of own plugins from GitHub
+# other panels the phone app can switch to: (folder that must exist, address, name)
+PANELS = [(None, "/base/", "CyberPanel (full panel)"), ("dockerSuite", "/dockerSuite/", "Docker Suite"),
+          ("wordpressToolkitPro", "/wordpressToolkitPro/", "WP Toolkit Pro")]
 PWA_FILES = {"manifest.webmanifest": "application/manifest+json", "sw.js": "application/javascript",
              "icon-192.png": "image/png", "icon-512.png": "image/png", "icon-maskable.png": "image/png"}
 
@@ -91,7 +95,9 @@ def app(request):
         return HttpResponse(LOGIN_BOUNCE, status=401)  # not ok -> the service worker never caches it
     if not _is_admin(request):
         return redirect("/")
-    return render(request, "serverApp/app.html", {})
+    base = os.path.dirname(PLUGIN_DIR)
+    panels = [{"url": u, "name": n} for d, u, n in PANELS if d is None or os.path.isdir(os.path.join(base, d))]
+    return render(request, "serverApp/app.html", {"panels": panels})
 
 
 def pwa(request, name):
@@ -137,4 +143,11 @@ def api(request):
         if request.POST.get("confirm") != "RESTART":
             return JsonResponse({"ok": False, "error": "Type RESTART to confirm."})
         return _json_from(_sh(py + shlex.quote(UPDATES) + " reboot"))
+    if action in ("self_check", "self_state", "self_update"):
+        if not os.path.exists(MAINT):
+            return JsonResponse({"ok": False, "error": "Updating from GitHub needs Docker Suite 0.12 or newer (its maintenance tool)."})
+        if action == "self_update":
+            _detached("%s pupdate serverApp" % MAINT)
+            return JsonResponse({"ok": True, "started": True})
+        return _json_from(_sh("%s %s serverApp" % (MAINT, "pcheck" if action == "self_check" else "pstate")))
     return JsonResponse({"ok": False, "error": "Unknown action."})

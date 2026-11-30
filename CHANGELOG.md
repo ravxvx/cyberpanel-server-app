@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0
+- **Update from GitHub inside the app**: the Updates tab has a "Server App" card - installed vs newest version and an Update button. The update is done by Docker Suite's maintenance tool (0.12+): files checked first, the current version saved to `/root/serverapp-<version>-<date>.tar.gz`, panel tested after the switch, automatic rollback if it does not answer. The same update is also in Docker Suite > Settings.
+- **Switch panel** button (top right): opens the full CyberPanel, Docker Suite or WP Toolkit Pro (only those installed). "Server App" in the panel's side menu brings you back.
+- An expired session inside the app now also returns you to the app after logging in.
+
 ## 0.1.2
 - The phone app now returns to itself after you log in. Before, an expired session sent you to the CyberPanel login and then to the normal CyberPanel dashboard; now the app leaves a short-lived note and the panel jumps back to Server App right after login (only for logins started from the app).
 

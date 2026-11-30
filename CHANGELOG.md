@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.1
+- **New alert: PHP crashing.** Counts PHP fatal errors from the last hour in LiteSpeed's `stderr.log` (for example OPcache asking for more memory than a PHP process may use - the processes die at start and every page waits seconds). Warning from 1 error, red from 5, with the time of the last one and the error text.
+
 ## 0.2.0
 - **Update from GitHub inside the app**: the Updates tab has a "Server App" card - installed vs newest version and an Update button. The update is done by Docker Suite's maintenance tool (0.12+): files checked first, the current version saved to `/root/serverapp-<version>-<date>.tar.gz`, panel tested after the switch, automatic rollback if it does not answer. The same update is also in Docker Suite > Settings.
 - **Switch panel** button (top right): opens the full CyberPanel, Docker Suite or WP Toolkit Pro (only those installed). "Server App" in the panel's side menu brings you back.

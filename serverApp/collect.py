@@ -18,6 +18,7 @@ WPT_TOOL = "/usr/local/CyberCP/wordpressToolkitPro/bin/wptool.sh"
 WPT_BACKUPS = "/home/wptoolkit-backups"
 GUARD_LOG = "/var/log/dockermanager/plugin-guard.log"
 UPDATES_SCAN = "/var/lib/serverapp/updates.json"
+LSWS_STDERR = "/usr/local/lsws/logs/stderr.log"   # where crashing PHP (lsphp) processes write their fatal errors
 DOMAIN_RE = re.compile(r"^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])$")
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
 SERVICES = [("Web server", "lsws"), ("Panel", "lscpd"), ("Database", "mariadb"), ("Database", "mysql"),
@@ -185,6 +186,41 @@ def security():
     return sec
 
 
+def php_health(window=3600):
+    """PHP processes that die at start (e.g. OPcache asking for more memory than allowed) only show up here:
+    the sites just get slow. Counts fatal errors from the last hour."""
+    out = {"errors": 0, "last": "", "message": ""}
+    try:
+        size = os.path.getsize(LSWS_STDERR)
+        with open(LSWS_STDERR, "rb") as handle:
+            handle.seek(max(0, size - 2 * 1024 * 1024))
+            lines = handle.read().decode("utf-8", "replace").splitlines()
+    except OSError:
+        return out
+    since = time.time() - window
+    for line in lines:
+        if "Fatal Error" not in line and "PHP Fatal" not in line and "Cannot allocate" not in line:
+            continue
+        when = None
+        m = re.match(r"(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})", line)
+        if m:
+            when = time.mktime(time.strptime(m.group(1), "%Y-%m-%d %H:%M:%S"))
+        else:
+            m = re.search(r"(\w{3} \w{3} +\d+ \d{2}:\d{2}:\d{2} \d{4})", line)
+            if m:
+                try:
+                    when = time.mktime(time.strptime(re.sub(" +", " ", m.group(1)), "%a %b %d %H:%M:%S %Y"))
+                except ValueError:
+                    when = None
+        if when is None or when < since:
+            continue
+        out["errors"] += 1
+        out["last"] = time.strftime("%H:%M", time.localtime(when))
+        msg = re.sub(r"^.*?(Fatal Error|PHP Fatal error:?)\s*", "", line).strip()
+        out["message"] = msg[:160]
+    return out
+
+
 def alerts(s):
     a = []
     for w in s["websites"]:
@@ -203,6 +239,10 @@ def alerts(s):
         a.append({"level": "warn", "text": "Memory %d%% used" % (100 * m["used"] // m["total"])})
     if s["security"]["infected"]:
         a.append({"level": "bad", "text": "ImunifyAV: %d infected file(s)" % s["security"]["infected"]})
+    ph = s.get("php") or {}
+    if ph.get("errors"):
+        a.append({"level": "bad" if ph["errors"] >= 5 else "warn",
+                  "text": "PHP crashed %d time(s) in the last hour (last %s) - sites get slow: %s" % (ph["errors"], ph["last"], ph["message"] or "see /usr/local/lsws/logs/stderr.log")})
     for c in s["containers"]:
         if c["state"] in ("exited", "dead", "restarting"):
             a.append({"level": "warn", "text": "Container %s is %s" % (c["name"], c["state"])})
@@ -256,6 +296,7 @@ def status():
         s = {"system": system(), "websites": f_sites.result(), "containers": f_cont.result(),
              "security": f_sec.result(), "services": f_srv.result()}
     s["assistant"] = assistant()
+    s["php"] = php_health()
     s["alerts"] = alerts(s)
     s["ok"] = True
     s["time"] = int(time.time())

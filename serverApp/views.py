@@ -139,6 +139,15 @@ def api(request):
     if action == "upd_autosec":
         on = request.POST.get("on") == "1"
         return _json_from(_sh("%s%s autosec %s" % (py, shlex.quote(UPDATES), "on" if on else "off")))
+    if action in ("login_get", "login_iplock"):
+        # CyberPanel logs you out when your IP changes (security level HIGH) - on a phone that happens all the time.
+        from loginSystem.models import Administrator
+        admin = Administrator.objects.get(pk=request.session["userID"])
+        if action == "login_iplock":
+            admin.securityLevel = 0 if request.POST.get("on") == "1" else 1   # 0 = HIGH (bound to IP), 1 = LOW
+            admin.save(update_fields=["securityLevel"])
+        return JsonResponse({"ok": True, "user": admin.userName, "iplock": int(admin.securityLevel or 0) == 0,
+                             "twofa": bool(getattr(admin, "twoFA", 0))})
     if action == "reboot":
         if request.POST.get("confirm") != "RESTART":
             return JsonResponse({"ok": False, "error": "Type RESTART to confirm."})

@@ -130,6 +130,10 @@ nav button{font-size:10.5px}
   <section class="view" id="v-sec">
     <div class="card"><h2>Security</h2><div class="grid" id="secstats"></div></div>
     <div class="card"><h2>Recent logins</h2><div id="logins" class="muted">-</div></div>
+    <div class="card"><h2>Panel login</h2><div id="loginInfo" class="muted small">-</div>
+      <div class="btns"><button class="btn" id="ipLockBtn" style="display:none"></button></div>
+      <p class="muted small" id="loginHint" style="margin:8px 0 0"></p>
+    </div>
     <div class="card"><h2>Plugin protection</h2><div id="guard" class="muted small">-</div></div>
     <div class="card"><a class="btn" href="/base/" style="text-decoration:none;display:inline-block">Open the full panel</a></div>
   </section>
@@ -165,7 +169,7 @@ nav button{font-size:10.5px}
       .then(function (r) {
         return r.text().then(function (t) {
           var d = null; try { d = JSON.parse(t); } catch (e) {}
-          if (r.status === 403 || (r.redirected && /login|\/$/.test(r.url)) || (d && d.login)) { try { localStorage.setItem('saReturn', String(Date.now())); } catch (e) {} location.href = '/'; throw new Error('Please log in.'); }
+          if (r.status === 403 || (r.redirected && /login|\/$/.test(r.url)) || (d && (d.login || d.sessionExpired))) { try { localStorage.setItem('saReturn', String(Date.now())); } catch (e) {} location.href = '/'; throw new Error('Please log in.'); }
           if (!d) { throw new Error('The server answered HTTP ' + r.status); }
           if (d.ok === false) { throw new Error(d.error || 'Error'); }
           return d;
@@ -422,6 +426,7 @@ nav button{font-size:10.5px}
     window.scrollTo(0, 0);
     if (v === 'upd') { loadUpd(); if (!saChecked) { saChecked = true; saCheck(true); } }
     if (v === 'ai') { aiSetup(); }
+    if (v === 'sec') { loginLoad(); }
   }
   Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) { b.addEventListener('click', function () { show(b.dataset.v); }); });
   $('refresh').addEventListener('click', load);
@@ -466,6 +471,26 @@ nav button{font-size:10.5px}
   $('saUpd').addEventListener('click', function () {
     if (!confirm('Update Server App from GitHub now? The panel restarts for a few seconds; websites keep running.')) { return; }
     post({action: 'self_update'}).then(function () { toast('Updating (about a minute)...'); $('saUpd').style.display = 'none'; saPoll(); })
+      .catch(function (e) { toast(e.message, true); });
+  });
+
+
+  // panel login: IP binding (CyberPanel logs you out when the phone's IP changes) and 2FA status
+  var LG = null;
+  function loginRender() {
+    if (!LG) { return; }
+    $('loginInfo').textContent = 'User ' + LG.user + ' · logout when IP changes: ' + (LG.iplock ? 'ON' : 'OFF') + ' · two-factor login: ' + (LG.twofa ? 'ON' : 'OFF');
+    var b = $('ipLockBtn'); b.style.display = '';
+    b.textContent = LG.iplock ? 'Stay logged in when IP changes' : 'Log out when IP changes';
+    b.className = LG.iplock ? 'btn primary' : 'btn';
+    $('loginHint').textContent = (LG.iplock ? 'On a phone the IP changes often (mobile data, Wi-Fi), so the panel keeps logging you out. ' : '') +
+      (LG.twofa ? 'Two-factor login protects the account.' : 'Recommended with this OFF: turn on two-factor login in the panel - Users > Modify User > ' + LG.user + '.');
+  }
+  function loginLoad() { post({action: 'login_get'}).then(function (d) { LG = d; loginRender(); }).catch(function (e) { $('loginInfo').textContent = e.message; }); }
+  $('ipLockBtn').addEventListener('click', function () {
+    var on = !LG.iplock;
+    if (on && !confirm('Log out whenever the IP changes? On mobile data this logs you out often.')) { return; }
+    post({action: 'login_iplock', on: on ? '1' : '0'}).then(function (d) { LG = d; loginRender(); toast(d.iplock ? 'IP binding is ON.' : 'You stay logged in when the IP changes.'); })
       .catch(function (e) { toast(e.message, true); });
   });
 

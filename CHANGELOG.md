@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+- **Panel login card** (Security tab): shows whether CyberPanel logs you out when your IP changes (its "security level" HIGH) and whether two-factor login is on, with one button to switch the IP binding off/on. On a phone the IP changes often, so with the binding on the panel keeps logging you out (for example when opening Email). Turning it off is suggested together with two-factor login.
+- The app now also recognises CyberPanel's "IP changed, sign in again" answer and goes to the login (and back to the app afterwards).
+
 ## 0.2.1
 - **New alert: PHP crashing.** Counts PHP fatal errors from the last hour in LiteSpeed's `stderr.log` (for example OPcache asking for more memory than a PHP process may use - the processes die at start and every page waits seconds). Warning from 1 error, red from 5, with the time of the last one and the error text.
 

@@ -152,6 +152,10 @@ def api(request):
         if request.POST.get("confirm") != "RESTART":
             return JsonResponse({"ok": False, "error": "Type RESTART to confirm."})
         return _json_from(_sh(py + shlex.quote(UPDATES) + " reboot"))
+    if action == "diag":
+        if not os.path.exists(MAINT):
+            return JsonResponse({"ok": False, "error": "The report needs Docker Suite 0.13 or newer."})
+        return _json_from(_sh("%s diag" % MAINT))
     if action in ("self_check", "self_state", "self_update"):
         if not os.path.exists(MAINT):
             return JsonResponse({"ok": False, "error": "Updating from GitHub needs Docker Suite 0.12 or newer (its maintenance tool)."})

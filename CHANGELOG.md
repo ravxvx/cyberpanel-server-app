@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.3
+- **Diagnostic report** card (Security tab): one tap builds a read-only summary of the server and copies it, ready to paste into a support chat. Passwords, keys and e-mail addresses are hidden. Needs Docker Suite 0.13+ (same report as its Diagnostics tab).
+
 ## 0.2.2
 - **Panel login card** (Security tab): shows whether CyberPanel logs you out when your IP changes (its "security level" HIGH) and whether two-factor login is on, with one button to switch the IP binding off/on. On a phone the IP changes often, so with the binding on the panel keeps logging you out (for example when opening Email). Turning it off is suggested together with two-factor login.
 - The app now also recognises CyberPanel's "IP changed, sign in again" answer and goes to the login (and back to the app afterwards).

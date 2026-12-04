@@ -130,6 +130,10 @@ nav button{font-size:10.5px}
   <section class="view" id="v-sec">
     <div class="card"><h2>Security</h2><div class="grid" id="secstats"></div></div>
     <div class="card"><h2>Recent logins</h2><div id="logins" class="muted">-</div></div>
+    <div class="card"><h2>Diagnostic report</h2><p class="muted small" style="margin:0 0 8px">Read-only summary of the server to paste into a support chat. Passwords, keys and e-mail addresses are hidden.</p>
+      <div class="btns"><button class="btn primary" id="dgRun">Generate</button><button class="btn" id="dgCopy" style="display:none">Copy</button></div>
+      <div class="log" id="dgOut" style="display:none;max-height:420px;white-space:pre-wrap"></div>
+    </div>
     <div class="card"><h2>Panel login</h2><div id="loginInfo" class="muted small">-</div>
       <div class="btns"><button class="btn" id="ipLockBtn" style="display:none"></button></div>
       <p class="muted small" id="loginHint" style="margin:8px 0 0"></p>
@@ -492,6 +496,19 @@ nav button{font-size:10.5px}
     if (on && !confirm('Log out whenever the IP changes? On mobile data this logs you out often.')) { return; }
     post({action: 'login_iplock', on: on ? '1' : '0'}).then(function (d) { LG = d; loginRender(); toast(d.iplock ? 'IP binding is ON.' : 'You stay logged in when the IP changes.'); })
       .catch(function (e) { toast(e.message, true); });
+  });
+
+
+  // diagnostic report (built by Docker Suite's maintenance tool)
+  $('dgRun').addEventListener('click', function () {
+    var b = $('dgRun'); b.disabled = true; b.textContent = 'Collecting...';
+    post({action: 'diag'}).then(function (d) { $('dgOut').style.display = 'block'; $('dgOut').textContent = d.report; $('dgCopy').style.display = ''; })
+      .catch(function (e) { toast(e.message, true); }).then(function () { b.disabled = false; b.textContent = 'Generate'; });
+  });
+  $('dgCopy').addEventListener('click', function () {
+    var t = $('dgOut').textContent;
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('Copied - paste it into the chat.'); })
+      .catch(function () { var r = document.createRange(); r.selectNodeContents($('dgOut')); var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); toast('Text selected - use Copy from the menu.'); });
   });
 
   // install as an app
